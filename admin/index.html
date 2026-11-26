@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bellwether Yönetim</title>
+<link rel="icon" href="../icon.png">
+<style>
+  :root { --paper: #f4ebd7; --card: #fffaf0; --ink: #3a2a1c; --ink2: #5e4a36; --red: #b9462f; --green: #5d8d3c; --gold: #d9a21b; --line: #c9b894; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 22px 16px 60px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  header img { width: 44px; height: 44px; border-radius: 11px; border: 3px solid var(--ink); }
+  h1 { margin: 0; font-size: 22px; flex: 1; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  .card { background: var(--card); border: 3px solid var(--ink); border-radius: 14px; padding: 14px 16px; }
+  .grid { display: grid; gap: 12px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+  .two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-bottom: 12px; }
+  .kpi b { display: block; font-size: 28px; line-height: 1.1; }
+  .kpi span { color: var(--ink2); font-size: 13px; }
+  button { font: inherit; font-weight: 800; padding: 8px 14px; border-radius: 11px; border: 3px solid var(--ink); background: var(--green); color: #fffaf0; cursor: pointer; }
+  button.ghost { background: var(--card); color: var(--ink); }
+  input { font: inherit; padding: 9px 11px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; width: 100%; margin: 4px 0 10px; }
+  #login { max-width: 360px; margin: 60px auto; }
+  .err { color: var(--red); font-weight: 700; min-height: 1.4em; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+  th { color: var(--ink2); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; }
+  .bars div { flex: 1; min-width: 6px; background: var(--green); border-radius: 3px 3px 0 0; position: relative; }
+  .bars div.alt { background: var(--gold); }
+  .legend { color: var(--ink2); font-size: 12px; margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--green); }
+  .legend i.alt { background: var(--gold); }
+  .axis { display: flex; justify-content: space-between; color: var(--ink2); font-size: 11px; margin-top: 3px; }
+  .hbar { display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center; margin: 3px 0; font-size: 13px; }
+  .hbar span.t { background: #e7dbbd; border-radius: 4px; height: 12px; overflow: hidden; }
+  .hbar span.t i { display: block; height: 100%; background: var(--red); }
+  .note { color: var(--ink2); font-size: 13px; }
+  .empty { color: var(--ink2); font-style: italic; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="card hidden">
+    <h2>Bellwether yönetim</h2>
+    <label>E-posta<input id="email" type="email" autocomplete="username"></label>
+    <label>Şifre<input id="pass" type="password" autocomplete="current-password"></label>
+    <div class="err" id="loginErr"></div>
+    <button id="loginBtn">Giriş yap</button>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <img src="../icon.png" alt="">
+      <h1>Bellwether yönetim <small class="note" id="stamp"></small></h1>
+      <button class="ghost" id="refresh">Yenile</button>
+      <button class="ghost" id="logout">Çıkış</button>
+    </header>
+
+    <h2>Oyuncular (anonim, tüm cihazlar)</h2>
+    <div class="grid kpis" id="kpiInstalls"></div>
+    <div class="grid two">
+      <div class="card"><h2>Günlük aktif oyuncu (son 30 gün)</h2><div id="daily"></div></div>
+      <div class="card"><h2>En ileri gün (oyuncu sayısı)</h2><div id="funnel"></div></div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h2>Platform</h2><div id="platforms"></div></div>
+      <div class="card"><h2>Dil</h2><div id="languages"></div></div>
+      <div class="card"><h2>Sürüm</h2><div id="versions"></div></div>
+    </div>
+    <p class="note" id="noEvents"></p>
+
+    <h2 style="margin-top:22px">Hesaplı oyuncular (Apple / Google ile giriş)</h2>
+    <div class="grid kpis" id="kpiAccounts"></div>
+    <div class="grid two">
+      <div class="card"><h2>Liderlik tablosu (ilk 25)</h2><div class="scroll" id="leaders"></div></div>
+      <div class="card"><h2>Son oynayanlar</h2><div class="scroll" id="recent"></div></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// Only the public (publishable) key lives here. Everything private is behind
+// the sign-in: the admin_dashboard() function refuses anyone not in `admins`.
+const SB_URL = 'https://dcllpwxrqibbjsyydutd.supabase.co';
+const SB_KEY = 'sb_publishable_pz6d7UP8RSjJ2FhVFMdvnw_OWSAPPZ1';
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'bellwether.admin' } });
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('tr-TR'));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ago = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'şimdi';
+  if (m < 60) return m + ' dk';
+  if (m < 1440) return Math.round(m / 60) + ' sa';
+  return Math.round(m / 1440) + ' gün';
+};
+
+function show(which) {
+  $('login').classList.toggle('hidden', which !== 'login');
+  $('app').classList.toggle('hidden', which !== 'app');
+}
+
+function kpis(el, items) {
+  el.innerHTML = items.map(([v, l]) => `<div class="card kpi"><b>${fmt(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+
+function hbars(el, obj) {
+  const rows = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) { el.innerHTML = '<span class="empty">Henüz veri yok</span>'; return; }
+  const max = rows[0][1];
+  el.innerHTML = rows.map(([k, v]) => `<div class="hbar"><span>${esc(k || '–')}</span><span class="t"><i style="width:${(v / max) * 100}%"></i></span><span>${fmt(v)}</span></div>`).join('');
+}
+
+function daily(rows) {
+  const el = $('daily');
+  if (!rows.length) { el.innerHTML = '<span class="empty">Henüz veri yok</span>'; return; }
+  const map = new Map(rows.map((r) => [r.day, r]));
+  const days = [];
+  for (let i = 29; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+  const max = Math.max(1, ...rows.map((r) => r.players));
+  el.innerHTML = `<div class="bars">${days.map((d) => {
+    const r = map.get(d); const p = r ? r.players : 0; const nw = r ? r.new : 0;
+    return `<div title="${d}: ${p} oyuncu, ${nw} yeni" style="height:${Math.max(2, (p / max) * 100)}%"></div>`;
+  }).join('')}</div>
+  <div class="axis"><span>${days[0].slice(5)}</span><span>bugün</span></div>
+  <div class="legend"><span><i></i>aktif oyuncu (en yüksek ${fmt(max)})</span></div>`;
+}
+
+function funnel(rows) {
+  const el = $('funnel');
+  if (!rows.length) { el.innerHTML = '<span class="empty">Henüz veri yok</span>'; return; }
+  const max = Math.max(...rows.map((r) => r.players));
+  el.innerHTML = rows.map((r) => `<div class="hbar"><span>Gün ${r.day}</span><span class="t"><i style="width:${(r.players / max) * 100}%"></i></span><span>${fmt(r.players)}</span></div>`).join('');
+}
+
+function table(el, cols, rows) {
+  if (!rows.length) { el.innerHTML = '<span class="empty">Henüz kimse yok</span>'; return; }
+  el.innerHTML = `<table><thead><tr>${cols.map((c) => `<th class="${c.n ? 'n' : ''}">${c.h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) =>
+    `<tr>${cols.map((c) => `<td class="${c.n ? 'n' : ''}">${c.f(r, i)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+async function load() {
+  $('stamp').textContent = 'yükleniyor…';
+  const { data, error } = await sb.rpc('admin_dashboard');
+  if (error) {
+    if (/not allowed|42501/i.test(error.message + error.code)) {
+      await sb.auth.signOut();
+      show('login');
+      $('loginErr').textContent = 'Bu hesap yönetici değil.';
+    } else {
+      $('stamp').textContent = 'hata: ' + error.message;
+    }
+    return;
+  }
+  const d = data;
+  $('stamp').textContent = new Date(d.generated_at).toLocaleString('tr-TR');
+  kpis($('kpiInstalls'), [
+    [d.installs_total, 'toplam cihaz'], [d.installs_24h, 'son 24 saat'], [d.installs_7d, 'son 7 gün'],
+    [d.installs_30d, 'son 30 gün'], [d.opens_24h, 'açılış (24 sa)'], [d.runs_avg, 'ort. oynanan tur'],
+  ]);
+  daily(d.daily || []);
+  funnel(d.funnel || []);
+  hbars($('platforms'), d.platforms); hbars($('languages'), d.languages); hbars($('versions'), d.versions);
+  $('noEvents').textContent = d.installs_total
+    ? 'Cihaz sayıları, istatistik gönderen sürümü açanlardan gelir (güncelleme çıktıkça artar).'
+    : 'Henüz anonim istatistik yok: bu veriler istatistik gönderen yeni sürüm yayınlanınca dolmaya başlar.';
+  const prov = d.accounts_by_provider || {};
+  kpis($('kpiAccounts'), [
+    [d.accounts_total, 'hesaplı oyuncu'], [d.accounts_active_24h, 'aktif (24 sa)'], [d.accounts_active_7d, 'aktif (7 gün)'],
+    [d.accounts_new_7d, 'yeni (7 gün)'], [prov.apple || 0, 'Apple'], [prov.google || 0, 'Google'],
+  ]);
+  table($('leaders'), [
+    { h: '#', f: (r, i) => i + 1 }, { h: 'Ad', f: (r) => esc(r.name) },
+    { h: '★', n: 1, f: (r) => fmt(r.stars) }, { h: 'Gün', n: 1, f: (r) => fmt(r.best_day) },
+    { h: 'Kombo', n: 1, f: (r) => fmt(r.best_combo) }, { h: 'Yün', n: 1, f: (r) => fmt(r.total_wool) },
+  ], d.leaders || []);
+  table($('recent'), [
+    { h: 'Ad', f: (r) => esc(r.name) }, { h: '★', n: 1, f: (r) => fmt(r.stars) },
+    { h: 'Gün', n: 1, f: (r) => fmt(r.best_day) }, { h: 'Son', n: 1, f: (r) => ago(r.updated_at) },
+    { h: 'Katıldı', n: 1, f: (r) => new Date(r.joined).toLocaleDateString('tr-TR') },
+  ], d.recent || []);
+}
+
+$('loginBtn').onclick = async () => {
+  $('loginErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) { $('loginErr').textContent = 'Giriş olmadı: ' + error.message; return; }
+  show('app'); load();
+};
+$('pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBtn').click(); });
+$('refresh').onclick = load;
+$('logout').onclick = async () => { await sb.auth.signOut(); show('login'); };
+
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) { show('app'); load(); } else show('login');
+})();
+</script>
+</body>
+</html>
