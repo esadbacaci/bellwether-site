@@ -56,6 +56,13 @@
     <button id="loginBtn">Giriş yap</button>
   </section>
 
+  <section id="reset" class="card hidden" style="max-width:360px;margin:60px auto">
+    <h2>Yeni şifre belirle</h2>
+    <label>Yeni şifre (en az 8 karakter)<input id="newpass" type="password" autocomplete="new-password"></label>
+    <div class="err" id="resetErr"></div>
+    <button id="resetBtn">Şifreyi kaydet</button>
+  </section>
+
   <section id="app" class="hidden">
     <header>
       <img src="../icon.png" alt="">
@@ -105,6 +112,7 @@ const ago = (iso) => {
 };
 
 function show(which) {
+  $('reset').classList.toggle('hidden', which !== 'reset');
   $('login').classList.toggle('hidden', which !== 'login');
   $('app').classList.toggle('hidden', which !== 'app');
 }
@@ -200,9 +208,25 @@ $('pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBt
 $('refresh').onclick = load;
 $('logout').onclick = async () => { await sb.auth.signOut(); show('login'); };
 
+// a password-recovery link lands here with #...type=recovery: ask for a new password
+let recovering = /type=recovery/.test(location.hash);
+sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; show('reset'); } });
+$('resetBtn').onclick = async () => {
+  $('resetErr').textContent = '';
+  const pw = $('newpass').value;
+  if (pw.length < 8) { $('resetErr').textContent = 'En az 8 karakter olmalı.'; return; }
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) { $('resetErr').textContent = 'Kaydedilemedi: ' + error.message; return; }
+  recovering = false;
+  history.replaceState(null, '', location.pathname);
+  show('app'); load();
+};
+$('newpass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('resetBtn').click(); });
+
 (async () => {
   const { data } = await sb.auth.getSession();
-  if (data.session) { show('app'); load(); } else show('login');
+  if (recovering) show('reset');
+  else if (data.session) { show('app'); load(); } else show('login');
 })();
 </script>
 </body>
